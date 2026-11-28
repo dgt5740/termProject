@@ -55,8 +55,13 @@ function App() {
         justifyContent: 'space-between',
       }}>
         <div>
-          <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#0f172a', padding: '0 12px 24px', borderBottom: '1px solid #f1f5f9' }}>
-            SubTrack
+          <div style={{ padding: '0 12px 20px', borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ fontSize: '26px', fontWeight: 'bold', color: '#0f172a', letterSpacing: '-0.3px' }}>
+              SubViews
+            </div>
+            <div style={{ fontSize: '14px', color: '#64748b', marginTop: '4px', lineHeight: 1.4 }}>
+              한눈에 보이는 구독 지출들
+            </div>
           </div>
 
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '20px' }}>
@@ -74,7 +79,7 @@ function App() {
                 fontSize: '15px',
               }}
             >
-              홈 (대시보드)
+              대시보드
             </button>
 
             <button
@@ -91,7 +96,7 @@ function App() {
                 fontSize: '15px',
               }}
             >
-              월 지출 수정
+              지출 내역 추가/수정
             </button>
 
             <button
