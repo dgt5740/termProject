@@ -1,108 +1,155 @@
 import { useState, useEffect } from 'react';
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  type User,
-} from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
+import { LandingAuth } from './components/LandingAuth';
+
+type MenuTab = 'home' | 'edit' | 'notice';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<MenuTab>('home');
 
-  // 로그인 상태 변화 감지
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setLoading(false);
     });
     return () => unsubscribe();
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    try {
-      if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password);
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
-      setEmail('');
-      setPassword('');
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMsg(err.message);
-      } else {
-        setErrorMsg('인증 중 오류가 발생했습니다.');
-      }
-    }
-  };
-
-  const handleLogout = async () => {
-    await signOut(auth);
-  };
-
-  // 로그인된 상태의 화면
-  if (user) {
+  if (loading) {
     return (
-      <div style={{ maxWidth: '480px', margin: '40px auto', padding: '20px', fontFamily: 'sans-serif' }}>
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #ddd', paddingBottom: '12px' }}>
-          <h2>고정지출·구독 관리</h2>
-          <button onClick={handleLogout} style={{ padding: '6px 12px', cursor: 'pointer' }}>
-            로그아웃
-          </button>
-        </header>
-        <p style={{ color: '#555', fontSize: '14px' }}>접속 계정: <strong>{user.email}</strong></p>
-        <div style={{ marginTop: '30px', padding: '20px', backgroundColor: '#f9f9f9', borderRadius: '8px' }}>
-          <p>로그인 연동 성공!</p>
-        </div>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif' }}>
+        로딩 중...
       </div>
     );
   }
 
-  // 비로그인 상태의 화면 (로그인 / 회원가입)
+  // 비로그인 상태: 머니북 스타일 랜딩 + 로그인 화면
+  if (!user) {
+    return <LandingAuth />;
+  }
+
+  // 로그인 상태: 좌측 사이드바 + 우측 메인 콘텐츠 레이아웃
   return (
-    <div style={{ maxWidth: '360px', margin: '80px auto', padding: '24px', border: '1px solid #ddd', borderRadius: '8px', fontFamily: 'sans-serif' }}>
-      <h2 style={{ textAlign: 'center' }}>{isSignUp ? '회원가입' : '로그인'}</h2>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <input
-          type="email"
-          placeholder="이메일 입력"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ padding: '10px', fontSize: '14px' }}
-        />
-        <input
-          type="password"
-          placeholder="비밀번호 (6자 이상)"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={{ padding: '10px', fontSize: '14px' }}
-        />
-        {errorMsg && <p style={{ color: 'red', fontSize: '13px', margin: 0 }}>{errorMsg}</p>}
-        <button type="submit" style={{ padding: '10px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-          {isSignUp ? '가입하기' : '로그인'}
-        </button>
-      </form>
-      <div style={{ marginTop: '16px', textAlign: 'center' }}>
-        <button
-          type="button"
-          onClick={() => {
-            setIsSignUp(!isSignUp);
-            setErrorMsg('');
-          }}
-          style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', textDecoration: 'underline' }}
-        >
-          {isSignUp ? '이미 계정이 있나요? 로그인' : '계정이 없나요? 회원가입'}
-        </button>
-      </div>
+    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'sans-serif', backgroundColor: '#f8fafc' }}>
+      {/* 왼쪽 고정 사이드바 */}
+      <aside style={{
+        width: '240px',
+        backgroundColor: '#ffffff',
+        borderRight: '1px solid #e2e8f0',
+        padding: '24px 16px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+      }}>
+        <div>
+          <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#0f172a', padding: '0 12px 24px', borderBottom: '1px solid #f1f5f9' }}>
+            SubTrack
+          </div>
+
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '20px' }}>
+            <button
+              onClick={() => setActiveTab('home')}
+              style={{
+                textAlign: 'left',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: activeTab === 'home' ? 700 : 500,
+                backgroundColor: activeTab === 'home' ? '#eff6ff' : 'transparent',
+                color: activeTab === 'home' ? '#2563eb' : '#475569',
+                fontSize: '15px',
+              }}
+            >
+              홈 (대시보드)
+            </button>
+
+            <button
+              onClick={() => setActiveTab('edit')}
+              style={{
+                textAlign: 'left',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: activeTab === 'edit' ? 700 : 500,
+                backgroundColor: activeTab === 'edit' ? '#eff6ff' : 'transparent',
+                color: activeTab === 'edit' ? '#2563eb' : '#475569',
+                fontSize: '15px',
+              }}
+            >
+              월 지출 수정
+            </button>
+
+            <button
+              onClick={() => setActiveTab('notice')}
+              style={{
+                textAlign: 'left',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: activeTab === 'notice' ? 700 : 500,
+                backgroundColor: activeTab === 'notice' ? '#eff6ff' : 'transparent',
+                color: activeTab === 'notice' ? '#2563eb' : '#475569',
+                fontSize: '15px',
+              }}
+            >
+              공지사항
+            </button>
+          </nav>
+        </div>
+
+        {/* 하단 계정 정보 및 로그아웃 */}
+        <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px', paddingLeft: '8px', paddingRight: '8px' }}>
+          <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '10px', wordBreak: 'break-all' }}>
+            {user.email}
+          </div>
+          <button
+            onClick={() => signOut(auth)}
+            style={{
+              width: '100%',
+              padding: '8px',
+              backgroundColor: '#f1f5f9',
+              color: '#475569',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontSize: '13px',
+              fontWeight: 600,
+            }}
+          >
+            로그아웃
+          </button>
+        </div>
+      </aside>
+
+      {/* 오른쪽 메인 화면 영역 */}
+      <main style={{ flex: 1, padding: '40px' }}>
+        {activeTab === 'home' && (
+          <div>
+            <h2 style={{ marginTop: 0, color: '#0f172a' }}>홈 (월 고정지출 대시보드)</h2>
+            <p style={{ color: '#64748b' }}>등록된 지출 내역 요약과 그래프가 표시될 영역입니다.</p>
+          </div>
+        )}
+
+        {activeTab === 'edit' && (
+          <div>
+            <h2 style={{ marginTop: 0, color: '#0f172a' }}>월 지출 수정</h2>
+            <p style={{ color: '#64748b' }}>구독 서비스 검색 추가, 직접 입력, 지출 리스트가 들어갈 영역입니다.</p>
+          </div>
+        )}
+
+        {activeTab === 'notice' && (
+          <div>
+            <h2 style={{ marginTop: 0, color: '#0f172a' }}>공지사항</h2>
+            <p style={{ color: '#64748b' }}>서비스 안내 및 업데이트 공지사항 영역입니다.</p>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
