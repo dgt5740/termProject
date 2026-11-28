@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
 import { LandingAuth } from './components/LandingAuth';
+import { Dashboard } from './components/Dashboard';
 import { ExpenseEditor } from './components/ExpenseEditor';
 import { fetchUserExpenses } from './services/expenseService';
 import type { ExpenseItem } from './types';
@@ -11,7 +12,7 @@ type MenuTab = 'home' | 'edit' | 'notice';
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<MenuTab>('edit');
+  const [activeTab, setActiveTab] = useState<MenuTab>('home');
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
 
   useEffect(() => {
@@ -138,10 +139,10 @@ function App() {
       {/* 오른쪽 메인 화면 영역 */}
       <main style={{ flex: 1, padding: '40px' }}>
         {activeTab === 'home' && (
-          <div>
-            <h2 style={{ marginTop: 0, color: '#0f172a' }}>홈 (월 고정지출 대시보드)</h2>
-            <p style={{ color: '#64748b' }}>등록된 지출 내역 요약과 그래프가 표시될 영역입니다.</p>
-          </div>
+          <Dashboard
+            expenses={expenses}
+            onNavigateToEdit={() => setActiveTab('edit')}
+          />
         )}
 
         {activeTab === 'edit' && (
