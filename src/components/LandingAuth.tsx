@@ -40,23 +40,38 @@ export function LandingAuth() {
   const [errorMsg, setErrorMsg] = useState('');
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const targetPos = useRef({ x: 0.5, y: 0.5 });
-  const currentPos = useRef({ x: 0.5, y: 0.5 });
+  const targetPx = useRef({ x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 500, y: typeof window !== 'undefined' ? window.innerHeight * 0.5 : 400 });
+  const currentPx = useRef({ x: targetPx.current.x, y: targetPx.current.y });
+  const isHovering = useRef(false);
 
-  // 마우스 좌표 부드러운 보간(Lerp) 애니메이션 루프
+  // 마우스 좌표 추적 및 물방울 관성 이동 루프
   useEffect(() => {
     let rafId: number;
     const animate = () => {
-      currentPos.current.x += (targetPos.current.x - currentPos.current.x) * 0.08;
-      currentPos.current.y += (targetPos.current.y - currentPos.current.y) * 0.08;
+      const vx = targetPx.current.x - currentPx.current.x;
+      const vy = targetPx.current.y - currentPx.current.y;
+
+      currentPx.current.x += vx * 0.14;
+      currentPx.current.y += vy * 0.14;
 
       if (containerRef.current) {
-        const cx = currentPos.current.x;
-        const cy = currentPos.current.y;
-        containerRef.current.style.setProperty('--mx', `${(cx * 100).toFixed(2)}%`);
-        containerRef.current.style.setProperty('--my', `${(cy * 100).toFixed(2)}%`);
-        containerRef.current.style.setProperty('--dx', `${((cx - 0.5) * 2).toFixed(3)}`);
-        containerRef.current.style.setProperty('--dy', `${((cy - 0.5) * 2).toFixed(3)}`);
+        const w = containerRef.current.clientWidth || window.innerWidth;
+        const h = containerRef.current.clientHeight || window.innerHeight;
+        const normX = currentPx.current.x / w;
+        const normY = currentPx.current.y / h;
+
+        // 이동 속도에 따라 물방울이 미세하게 늘어나는 탄성 비율 계산
+        const speed = Math.min(Math.hypot(vx, vy) * 0.004, 0.22);
+        const angle = Math.atan2(vy, vx) * (180 / Math.PI);
+
+        containerRef.current.style.setProperty('--cx', `${currentPx.current.x.toFixed(1)}px`);
+        containerRef.current.style.setProperty('--cy', `${currentPx.current.y.toFixed(1)}px`);
+        containerRef.current.style.setProperty('--dx', `${((normX - 0.5) * 2).toFixed(3)}`);
+        containerRef.current.style.setProperty('--dy', `${((normY - 0.5) * 2).toFixed(3)}`);
+        containerRef.current.style.setProperty('--stretch-x', `${(1 + speed).toFixed(3)}`);
+        containerRef.current.style.setProperty('--stretch-y', `${(1 - speed * 0.45).toFixed(3)}`);
+        containerRef.current.style.setProperty('--angle', `${angle.toFixed(1)}deg`);
+        containerRef.current.style.setProperty('--drop-opacity', isHovering.current ? '1' : '0');
       }
       rafId = requestAnimationFrame(animate);
     };
@@ -65,15 +80,15 @@ export function LandingAuth() {
   }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    targetPos.current = {
-      x: (e.clientX - rect.left) / rect.width,
-      y: (e.clientY - rect.top) / rect.height,
+    isHovering.current = true;
+    targetPx.current = {
+      x: e.clientX,
+      y: e.clientY,
     };
   };
 
   const handleMouseLeave = () => {
-    targetPos.current = { x: 0.5, y: 0.5 };
+    isHovering.current = false;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,11 +117,25 @@ export function LandingAuth() {
       <style>{`
         @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
 
+        /* Vite 기본 #root 가운데 박스 여백 제거 및 전체 화면 확장 */
+        html, body, #root {
+          margin: 0;
+          padding: 0;
+          width: 100%;
+          max-width: none;
+          min-height: 100vh;
+        }
+
         .liquid-auth-root {
-          --mx: 50%;
-          --my: 50%;
+          --cx: 50vw;
+          --cy: 50vh;
           --dx: 0;
           --dy: 0;
+          --stretch-x: 1;
+          --stretch-y: 1;
+          --angle: 0deg;
+          --drop-opacity: 0;
+
           position: relative;
           min-height: 100vh;
           width: 100%;
@@ -114,41 +143,84 @@ export function LandingAuth() {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 32px;
+          padding: 40px;
           box-sizing: border-box;
           font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
           background:
-            radial-gradient(circle at 15% 20%, rgba(186, 230, 253, 0.85) 0%, transparent 48%),
-            radial-gradient(circle at 85% 18%, rgba(221, 214, 254, 0.75) 0%, transparent 45%),
-            radial-gradient(circle at 75% 85%, rgba(167, 243, 208, 0.7) 0%, transparent 50%),
-            radial-gradient(circle at 22% 82%, rgba(224, 242, 254, 0.9) 0%, transparent 52%),
-            linear-gradient(135deg, #f8fbff 0%, #eef6ff 50%, #f3f7ff 100%);
+            radial-gradient(circle at 12% 18%, rgba(186, 230, 253, 0.9) 0%, transparent 46%),
+            radial-gradient(circle at 88% 15%, rgba(221, 214, 254, 0.8) 0%, transparent 44%),
+            radial-gradient(circle at 80% 88%, rgba(167, 243, 208, 0.78) 0%, transparent 48%),
+            radial-gradient(circle at 18% 85%, rgba(191, 219, 254, 0.85) 0%, transparent 50%),
+            linear-gradient(135deg, #f6faff 0%, #ebf4ff 50%, #f2f7ff 100%);
         }
 
-        /* 마우스를 따라다니는 유리 굴절 빛 스포트라이트 */
-        .liquid-cursor-glow {
-          position: absolute;
-          inset: 0;
+        @keyframes dropletMorph {
+          0%, 100% {
+            border-radius: 54% 46% 48% 52% / 48% 54% 46% 52%;
+          }
+          33% {
+            border-radius: 46% 54% 53% 47% / 53% 46% 54% 47%;
+          }
+          66% {
+            border-radius: 51% 49% 45% 55% / 46% 52% 48% 54%;
+          }
+        }
+
+        /* 마우스 커서가 들고 다니는 입체 리퀴드 글래스 물방울 */
+        .cursor-liquid-droplet {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 136px;
+          height: 136px;
           pointer-events: none;
+          z-index: 20;
+          opacity: var(--drop-opacity);
+          transform:
+            translate3d(calc(var(--cx) - 68px), calc(var(--cy) - 68px), 0)
+            rotate(var(--angle))
+            scale(var(--stretch-x), var(--stretch-y));
+          transition: opacity 0.25s ease;
+          animation: dropletMorph 6s ease-in-out infinite;
           background: radial-gradient(
-            520px circle at var(--mx) var(--my),
-            rgba(255, 255, 255, 0.92),
-            rgba(125, 211, 252, 0.28) 35%,
-            rgba(196, 181, 253, 0.12) 60%,
-            transparent 75%
+            circle at 32% 28%,
+            rgba(255, 255, 255, 0.68) 0%,
+            rgba(255, 255, 255, 0.14) 36%,
+            rgba(186, 230, 253, 0.22) 72%,
+            rgba(255, 255, 255, 0.45) 100%
           );
-          mix-blend-mode: screen;
-          z-index: 1;
+          backdrop-filter: blur(6px) saturate(210%) brightness(1.04);
+          -webkit-backdrop-filter: blur(6px) saturate(210%) brightness(1.04);
+          border: 1.5px solid rgba(255, 255, 255, 0.92);
+          box-shadow:
+            inset 8px 10px 18px rgba(255, 255, 255, 0.95),
+            inset -8px -10px 20px rgba(56, 189, 248, 0.22),
+            0 14px 32px rgba(15, 23, 42, 0.1);
+          will-change: transform;
         }
 
-        /* 액체 유리 물방울 공통 스타일 */
-        .liquid-droplet {
+        /* 물방울 상단 왼쪽 유리 반사광 점 */
+        .cursor-liquid-droplet::after {
+          content: '';
+          position: absolute;
+          top: 20px;
+          left: 24px;
+          width: 30px;
+          height: 16px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.92);
+          transform: rotate(-32deg);
+          filter: blur(0.5px);
+        }
+
+        /* 배경 장식용 고정 물방울 */
+        .bg-droplet {
           position: absolute;
           pointer-events: none;
           background: linear-gradient(
             135deg,
             rgba(255, 255, 255, 0.72) 0%,
-            rgba(255, 255, 255, 0.18) 45%,
+            rgba(255, 255, 255, 0.16) 45%,
             rgba(186, 230, 253, 0.25) 100%
           );
           backdrop-filter: blur(16px) saturate(180%);
@@ -156,57 +228,39 @@ export function LandingAuth() {
           border: 1.5px solid rgba(255, 255, 255, 0.85);
           box-shadow:
             inset 6px 8px 18px rgba(255, 255, 255, 0.95),
-            inset -6px -8px 18px rgba(148, 163, 184, 0.18),
-            0 20px 45px rgba(15, 23, 42, 0.06);
-          z-index: 2;
+            inset -6px -8px 18px rgba(148, 163, 184, 0.16),
+            0 20px 45px rgba(15, 23, 42, 0.05);
+          z-index: 1;
           will-change: transform;
         }
 
-        .droplet-1 {
-          width: 260px;
-          height: 240px;
-          top: 8%;
-          left: 6%;
+        .bg-droplet-1 {
+          width: 280px;
+          height: 260px;
+          top: 6%;
+          left: 5%;
           border-radius: 58% 42% 48% 52% / 46% 54% 46% 54%;
-          transform: translate3d(calc(var(--dx) * -28px), calc(var(--dy) * -24px), 0);
+          transform: translate3d(calc(var(--dx) * -22px), calc(var(--dy) * -18px), 0);
         }
 
-        .droplet-2 {
-          width: 320px;
-          height: 300px;
-          bottom: 5%;
-          right: 6%;
+        .bg-droplet-2 {
+          width: 340px;
+          height: 310px;
+          bottom: 4%;
+          right: 5%;
           border-radius: 44% 56% 52% 48% / 55% 42% 58% 45%;
-          transform: translate3d(calc(var(--dx) * 34px), calc(var(--dy) * 28px), 0);
-        }
-
-        .droplet-3 {
-          width: 140px;
-          height: 140px;
-          top: 16%;
-          right: 36%;
-          border-radius: 52% 48% 42% 58% / 48% 55% 45% 52%;
-          transform: translate3d(calc(var(--dx) * -45px), calc(var(--dy) * 36px), 0);
-        }
-
-        .droplet-4 {
-          width: 110px;
-          height: 105px;
-          bottom: 18%;
-          left: 38%;
-          border-radius: 46% 54% 58% 42% / 52% 46% 54% 48%;
-          transform: translate3d(calc(var(--dx) * 42px), calc(var(--dy) * -32px), 0);
+          transform: translate3d(calc(var(--dx) * 26px), calc(var(--dy) * 22px), 0);
         }
 
         /* 메인 컨텐츠 컨테이너 */
         .liquid-shell {
           position: relative;
-          z-index: 3;
+          z-index: 5;
           width: 100%;
-          max-width: 1060px;
+          max-width: 1020px;
           display: grid;
-          grid-template-columns: 1.15fr 0.85fr;
-          gap: 36px;
+          grid-template-columns: 1.1fr 0.9fr;
+          gap: 44px;
           align-items: center;
         }
 
@@ -219,16 +273,15 @@ export function LandingAuth() {
 
         /* 좌측 브랜드 유리 패널 */
         .liquid-brand-panel {
-          padding: 44px;
+          padding: 48px 44px;
           border-radius: 32px;
-          background: rgba(255, 255, 255, 0.42);
+          background: rgba(255, 255, 255, 0.44);
           backdrop-filter: blur(22px) saturate(160%);
           -webkit-backdrop-filter: blur(22px) saturate(160%);
-          border: 1.5px solid rgba(255, 255, 255, 0.78);
+          border: 1.5px solid rgba(255, 255, 255, 0.82);
           box-shadow:
-            inset 0 1px 1px rgba(255, 255, 255, 0.9),
+            inset 0 1px 1px rgba(255, 255, 255, 0.92),
             0 20px 50px rgba(15, 23, 42, 0.05);
-          transform: translate3d(calc(var(--dx) * -6px), calc(var(--dy) * -6px), 0);
         }
 
         /* 우측 로그인 리퀴드 글래스 카드 */
@@ -238,8 +291,8 @@ export function LandingAuth() {
           border-radius: 32px;
           background: linear-gradient(
             145deg,
-            rgba(255, 255, 255, 0.72) 0%,
-            rgba(255, 255, 255, 0.48) 100%
+            rgba(255, 255, 255, 0.74) 0%,
+            rgba(255, 255, 255, 0.5) 100%
           );
           backdrop-filter: blur(28px) saturate(190%);
           -webkit-backdrop-filter: blur(28px) saturate(190%);
@@ -249,15 +302,8 @@ export function LandingAuth() {
             inset 0 -2px 6px rgba(148, 163, 184, 0.12),
             0 28px 60px rgba(15, 23, 42, 0.08);
           transform: perspective(1000px)
-            rotateY(calc(var(--dx) * 3.5deg))
-            rotateX(calc(var(--dy) * -3.5deg));
-          transition: box-shadow 0.3s ease;
-        }
-
-        .liquid-login-card:hover {
-          box-shadow:
-            inset 0 2px 6px rgba(255, 255, 255, 1),
-            0 32px 70px rgba(37, 99, 235, 0.12);
+            rotateY(calc(var(--dx) * 3deg))
+            rotateX(calc(var(--dy) * -3deg));
         }
 
         .liquid-input {
@@ -267,8 +313,8 @@ export function LandingAuth() {
           font-size: 15px;
           font-family: inherit;
           color: #0f172a;
-          background: rgba(255, 255, 255, 0.65);
-          border: 1.5px solid rgba(255, 255, 255, 0.9);
+          background: rgba(255, 255, 255, 0.68);
+          border: 1.5px solid rgba(255, 255, 255, 0.92);
           border-radius: 999px;
           outline: none;
           box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.04);
@@ -280,7 +326,7 @@ export function LandingAuth() {
         }
 
         .liquid-input:focus {
-          background: rgba(255, 255, 255, 0.92);
+          background: rgba(255, 255, 255, 0.94);
           border-color: #60a5fa;
           box-shadow:
             0 0 0 4px rgba(59, 130, 246, 0.14),
@@ -318,46 +364,25 @@ export function LandingAuth() {
         }
       `}</style>
 
-      {/* 커서 추적 스포트라이트 */}
-      <div className="liquid-cursor-glow" />
+      {/* 마우스 커서가 들고 다니는 입체 물방울 */}
+      <div className="cursor-liquid-droplet" />
 
-      {/* 시차 이동 액체 유리 물방울 */}
-      <div className="liquid-droplet droplet-1" />
-      <div className="liquid-droplet droplet-2" />
-      <div className="liquid-droplet droplet-3" />
-      <div className="liquid-droplet droplet-4" />
+      {/* 배경 장식 물방울 */}
+      <div className="bg-droplet bg-droplet-1" />
+      <div className="bg-droplet bg-droplet-2" />
 
       <div className="liquid-shell">
-        {/* 좌측 서비스 소개 유리 패널 */}
+        {/* 좌측 브랜드 유리 패널 (요청하신 3가지 문구만 유지) */}
         <aside className="liquid-brand-panel">
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '999px', background: 'rgba(255, 255, 255, 0.72)', border: '1px solid rgba(255, 255, 255, 0.95)', fontSize: '13px', fontWeight: 700, color: '#2563eb', marginBottom: '22px' }}>
-            SubViews · 한눈에 보는 구독 지출 관리 서비스
+          <div style={{ fontSize: '42px', fontWeight: 800, color: '#0f172a', letterSpacing: '-1px', lineHeight: 1.15 }}>
+            SubViews
           </div>
-
-          <h1 style={{ fontSize: '36px', lineHeight: 1.32, margin: '0 0 16px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.8px' }}>
-            매달 빠져나가는 고정비,<br />
-            한눈에 가볍게 정리해요
-          </h1>
-
-          <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.65, margin: '0 0 28px', fontWeight: 500 }}>
-            OTT, 음악, 멤버십, AI 구독료부터 통신비까지.<br />
-            흩어진 고정지출을 한곳에 모으고 불필요한 지출을 줄여보세요.
+          <div style={{ fontSize: '18px', fontWeight: 600, color: '#2563eb', marginTop: '10px', letterSpacing: '-0.3px' }}>
+            한눈에 보이는 구독 지출
+          </div>
+          <p style={{ fontSize: '17px', fontWeight: 500, color: '#475569', margin: '28px 0 0', lineHeight: 1.6, wordBreak: 'keep-all' }}>
+            매달 빠져나가는 고정 지출, 한눈에 가볍게 정리해요
           </p>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 800 }}>✓</span>
-              대표 구독 서비스 검색 후 원클릭 간편 등록
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 800 }}>✓</span>
-              카테고리별 월 지출 비중 시각화 대시보드
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 800 }}>✓</span>
-              해지·변경 내역 관리 및 결제일 한눈에 확인
-            </div>
-          </div>
         </aside>
 
         {/* 우측 리퀴드 글래스 로그인 카드 */}
