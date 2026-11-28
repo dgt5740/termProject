@@ -1,4 +1,4 @@
-export type ExpenseCategory = 'OTT/엔터' | '음악/도서' | '통신/인터넷' | '보험/금융' | '기타';
+export type ExpenseCategory = 'OTT/음악/도서' | '통신비' | '멤버십' | 'AI/생산성' | '기타';
 
 export interface ExpenseItem {
   id: string;
