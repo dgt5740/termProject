@@ -19,3 +19,11 @@ export interface PresetService {
   iconKey: string;
   color: string;          // 브랜드 대표 색상 (로고 뱃지용)
 }
+
+export interface NoticeItem {
+  id: string;
+  title: string;
+  content: string;
+  authorEmail: string;
+  createdAt: string; // ISO 문자열 (예: '2026-11-29')
+}

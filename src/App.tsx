@@ -4,6 +4,7 @@ import { auth } from './firebase';
 import { LandingAuth } from './components/LandingAuth';
 import { Dashboard } from './components/Dashboard';
 import { ExpenseEditor } from './components/ExpenseEditor';
+import { NoticeBoard } from './components/NoticeBoard';
 import { fetchUserExpenses } from './services/expenseService';
 import type { ExpenseItem } from './types';
 
@@ -154,10 +155,7 @@ function App() {
         )}
 
         {activeTab === 'notice' && (
-          <div>
-            <h2 style={{ marginTop: 0, color: '#0f172a' }}>공지사항</h2>
-            <p style={{ color: '#64748b' }}>서비스 안내 및 업데이트 공지사항 영역입니다.</p>
-          </div>
+          <NoticeBoard userEmail={user.email || ''} />
         )}
       </main>
     </div>
