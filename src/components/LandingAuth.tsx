@@ -68,7 +68,7 @@ export function LandingAuth() {
         justifyContent: 'space-between',
       }}>
         <div style={{ fontSize: '20px', fontWeight: 'bold', letterSpacing: '-0.5px' }}>
-          SubTrack · 고정지출 관리
+          SubViews · 한눈에 보는 구독 지출 관리 서비스
         </div>
 
         <div style={{ maxWidth: '440px' }}>

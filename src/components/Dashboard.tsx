@@ -32,7 +32,7 @@ export function Dashboard({ expenses, onNavigateToEdit }: DashboardProps) {
   if (expenses.length === 0) {
     return (
       <div style={{ maxWidth: '820px' }}>
-        <h2 style={{ margin: '0 0 20px', color: '#0f172a' }}>홈 (월 고정지출 대시보드)</h2>
+        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>대시보드</h2>
         <div
           style={{
             backgroundColor: 'white',
@@ -86,7 +86,7 @@ export function Dashboard({ expenses, onNavigateToEdit }: DashboardProps) {
   return (
     <div style={{ maxWidth: '880px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div>
-        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>홈 (월 고정지출 대시보드)</h2>
+        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>대시보드</h2>
         <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
           매월 정기적으로 빠져나가는 고정비 요약입니다.
         </p>

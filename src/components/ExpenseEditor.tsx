@@ -111,7 +111,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
   return (
     <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
       <div>
-        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>월 지출 수정</h2>
+        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>지출 내역 추가/수정</h2>
         <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
           자주 쓰는 구독 서비스를 검색해 바로 추가하거나, 직접 지출 항목을 입력해 관리하세요.
         </p>
