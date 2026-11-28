@@ -85,28 +85,11 @@ export function Dashboard({ expenses, onNavigateToEdit }: DashboardProps) {
 
   return (
     <div style={{ maxWidth: '880px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>홈 (월 고정지출 대시보드)</h2>
-          <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
-            매월 정기적으로 빠져나가는 고정비 요약입니다.
-          </p>
-        </div>
-        <button
-          onClick={onNavigateToEdit}
-          style={{
-            padding: '10px 16px',
-            backgroundColor: '#eff6ff',
-            color: '#2563eb',
-            border: '1px solid #bfdbfe',
-            borderRadius: '8px',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          지출 항목 관리 →
-        </button>
+      <div>
+        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>홈 (월 고정지출 대시보드)</h2>
+        <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
+          매월 정기적으로 빠져나가는 고정비 요약입니다.
+        </p>
       </div>
 
       {/* 상단 핵심 요약 카드 3종 */}
