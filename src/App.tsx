@@ -2,17 +2,27 @@ import { useState, useEffect } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
 import { LandingAuth } from './components/LandingAuth';
+import { ExpenseEditor } from './components/ExpenseEditor';
+import { fetchUserExpenses } from './services/expenseService';
+import type { ExpenseItem } from './types';
 
 type MenuTab = 'home' | 'edit' | 'notice';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<MenuTab>('home');
+  const [activeTab, setActiveTab] = useState<MenuTab>('edit');
+  const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        const list = await fetchUserExpenses(currentUser.uid);
+        setExpenses(list);
+      } else {
+        setExpenses([]);
+      }
       setLoading(false);
     });
     return () => unsubscribe();
@@ -26,12 +36,10 @@ function App() {
     );
   }
 
-  // 비로그인 상태: 머니북 스타일 랜딩 + 로그인 화면
   if (!user) {
     return <LandingAuth />;
   }
 
-  // 로그인 상태: 좌측 사이드바 + 우측 메인 콘텐츠 레이아웃
   return (
     <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'sans-serif', backgroundColor: '#f8fafc' }}>
       {/* 왼쪽 고정 사이드바 */}
@@ -137,10 +145,11 @@ function App() {
         )}
 
         {activeTab === 'edit' && (
-          <div>
-            <h2 style={{ marginTop: 0, color: '#0f172a' }}>월 지출 수정</h2>
-            <p style={{ color: '#64748b' }}>구독 서비스 검색 추가, 직접 입력, 지출 리스트가 들어갈 영역입니다.</p>
-          </div>
+          <ExpenseEditor
+            userId={user.uid}
+            expenses={expenses}
+            onExpensesChange={setExpenses}
+          />
         )}
 
         {activeTab === 'notice' && (
