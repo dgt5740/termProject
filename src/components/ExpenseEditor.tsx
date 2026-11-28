@@ -1,3 +1,4 @@
+import { ServiceIcon } from './ServiceIcon';
 import { useState } from 'react';
 import { PRESET_SERVICES } from '../presets';
 import type { ExpenseCategory, ExpenseItem, PresetService } from '../types';
@@ -107,12 +108,6 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
     onExpensesChange(expenses.filter((item) => item.id !== id));
   };
 
-  // 프리셋 색상 찾기 (아이콘 뱃지용)
-  const getBadgeColor = (iconKey: string) => {
-    const found = PRESET_SERVICES.find((p) => p.iconKey === iconKey);
-    return found ? found.color : '#64748b';
-  };
-
   return (
     <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
       <div>
@@ -171,21 +166,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  backgroundColor: preset.color,
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 'bold',
-                  fontSize: '14px',
-                  flexShrink: 0,
-                }}>
-                  {preset.name.slice(0, 1)}
-                </div>
+                <ServiceIcon iconKey={preset.iconKey} name={preset.name} size={32} />
                 <div>
                   <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{preset.name}</div>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>{preset.defaultAmount.toLocaleString()}원</div>
@@ -316,20 +297,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    backgroundColor: getBadgeColor(item.iconKey),
-                    color: 'white',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 'bold',
-                    fontSize: '15px',
-                  }}>
-                    {item.name.slice(0, 1)}
-                  </div>
+                  <ServiceIcon iconKey={item.iconKey} name={item.name} size={36} />
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '15px' }}>{item.name}</span>

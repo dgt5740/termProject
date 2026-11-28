@@ -1,4 +1,4 @@
-import { PRESET_SERVICES } from '../presets';
+import { ServiceIcon } from './ServiceIcon';
 import type { ExpenseCategory, ExpenseItem } from '../types';
 
 interface DashboardProps {
@@ -82,11 +82,6 @@ export function Dashboard({ expenses, onNavigateToEdit }: DashboardProps) {
   const sortedByBillingDay = [...activeExpenses].sort(
     (a, b) => a.billingDay - b.billingDay
   );
-
-  const getBadgeColor = (iconKey: string) => {
-    const found = PRESET_SERVICES.find((p) => p.iconKey === iconKey);
-    return found ? found.color : '#64748b';
-  };
 
   return (
     <div style={{ maxWidth: '880px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -250,22 +245,7 @@ export function Dashboard({ expenses, onNavigateToEdit }: DashboardProps) {
                   >
                     {item.billingDay}일
                   </span>
-                  <div
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '6px',
-                      backgroundColor: getBadgeColor(item.iconKey),
-                      color: 'white',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    {item.name.slice(0, 1)}
-                  </div>
+                  <ServiceIcon iconKey={item.iconKey} name={item.name} size={28} />
                   <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '14px' }}>{item.name}</span>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>{item.category}</span>
                 </div>
