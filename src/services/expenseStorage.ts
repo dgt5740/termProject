@@ -1,54 +1,33 @@
 import {
-  collection,
-  addDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  doc,
-  query,
-  where,
-} from 'firebase/firestore';
-import { db } from '../firebase';
-import type { ExpenseItem } from '../types';
+  fetchUserExpenses,
+  addUserExpense,
+  updateUserExpense,
+  deleteUserExpense,
+} from './expenseService';
 import type { NewExpenseData } from '../domain/expenseCreator';
+import type { ExpenseItem } from '../types';
 
 export class ExpenseStorage {
-  private static readonly COLLECTION = 'expenses';
-
-  static async fetchAllByUser(userId: string): Promise<ExpenseItem[]> {
-    const q = query(
-      collection(db, this.COLLECTION),
-      where('userId', '==', userId)
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((item) => ({
-      id: item.id,
-      ...(item.data() as Omit<ExpenseItem, 'id'>),
-    }));
+  public static async fetchAllByUser(ownerId: string): Promise<ExpenseItem[]> {
+    return fetchUserExpenses(ownerId);
   }
 
-  static async insert(
-    userId: string,
-    data: NewExpenseData
-  ): Promise<ExpenseItem> {
-    const record = { ...data, userId };
-    const docRef = await addDoc(collection(db, this.COLLECTION), record);
+  public static async insert(data: NewExpenseData): Promise<ExpenseItem> {
+    const created = await addUserExpense(data);
     return {
-      id: docRef.id,
-      ...record,
+      ...data,
+      ...created,
     };
   }
 
-  static async update(
-    expenseId: string,
-    changes: Partial<Omit<ExpenseItem, 'id'>>
+  public static async update(
+    id: string,
+    updates: Partial<Omit<ExpenseItem, 'id' | 'ownerId'>>
   ): Promise<void> {
-    const docRef = doc(db, this.COLLECTION, expenseId);
-    await updateDoc(docRef, changes);
+    await updateUserExpense(id, updates);
   }
 
-  static async remove(expenseId: string): Promise<void> {
-    const docRef = doc(db, this.COLLECTION, expenseId);
-    await deleteDoc(docRef);
+  public static async remove(id: string): Promise<void> {
+    await deleteUserExpense(id);
   }
 }
