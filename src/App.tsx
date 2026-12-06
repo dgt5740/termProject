@@ -5,7 +5,7 @@ import { LandingAuth } from './components/LandingAuth';
 import { Dashboard } from './components/Dashboard';
 import { ExpenseEditor } from './components/ExpenseEditor';
 import { NoticeBoard } from './components/NoticeBoard';
-import { fetchUserExpenses } from './services/expenseService';
+import { ExpenseStorage } from './services/expenseStorage';
 import type { ExpenseItem } from './types';
 
 type MenuTab = 'home' | 'edit' | 'notice';
@@ -20,7 +20,7 @@ function App() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        const list = await fetchUserExpenses(currentUser.uid);
+        const list = await ExpenseStorage.fetchAllByUser(currentUser.uid);
         setExpenses(list);
       } else {
         setExpenses([]);
@@ -35,7 +35,6 @@ function App() {
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
         로딩 중...
       </div>
-      
     );
   }
 
