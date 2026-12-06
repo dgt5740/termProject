@@ -1,24 +1,24 @@
-import type { ExpenseItem } from '../types';
+import type { ExpenseCategory, ExpenseItem } from '../types';
+
+export type NewExpenseData = Omit<ExpenseItem, 'id'>;
 
 export interface PresetExpenseInput {
   name: string;
-  price: number;
+  amount: number;
   billingDay: number;
-  category: string;
+  category: ExpenseCategory;
   iconKey: string;
 }
 
 export interface CustomExpenseInput {
   name: string;
-  price: number;
+  amount: number;
   billingDay: number;
-  category: string;
+  category: ExpenseCategory;
 }
 
-export type NewExpenseData = Omit<ExpenseItem, 'id'>;
-
 export abstract class ExpenseCreator {
-  public abstract create(input: unknown): NewExpenseData;
+  public abstract create(ownerId: string, input: unknown): NewExpenseData;
 
   protected clampBillingDay(day: number): number {
     return Math.min(31, Math.max(1, Math.floor(day)));
@@ -26,12 +26,13 @@ export abstract class ExpenseCreator {
 }
 
 export class PresetExpenseCreator extends ExpenseCreator {
-  public create(input: PresetExpenseInput): NewExpenseData {
+  public create(ownerId: string, input: PresetExpenseInput): NewExpenseData {
     return {
+      ownerId,
       name: input.name.trim(),
-      price: Math.max(0, Math.floor(input.price)),
+      amount: Math.max(0, Math.floor(input.amount)),
       billingDay: this.clampBillingDay(input.billingDay),
-      category: input.category || '기타',
+      category: input.category,
       iconKey: input.iconKey || 'default',
       isActive: true,
     };
@@ -39,12 +40,13 @@ export class PresetExpenseCreator extends ExpenseCreator {
 }
 
 export class CustomExpenseCreator extends ExpenseCreator {
-  public create(input: CustomExpenseInput): NewExpenseData {
+  public create(ownerId: string, input: CustomExpenseInput): NewExpenseData {
     return {
+      ownerId,
       name: input.name.trim(),
-      price: Math.max(0, Math.floor(input.price)),
+      amount: Math.max(0, Math.floor(input.amount)),
       billingDay: this.clampBillingDay(input.billingDay),
-      category: input.category || '기타',
+      category: input.category,
       iconKey: 'custom',
       isActive: true,
     };
