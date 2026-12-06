@@ -1,12 +1,18 @@
 import { ServiceIcon } from './ServiceIcon';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PRESET_SERVICES } from '../presets';
-import type { ExpenseCategory, ExpenseItem, PresetService } from '../types';
+import { PresetExpenseCreator, CustomExpenseCreator } from '../domain/expenseCreator';
+import { createExpenseValidationPipeline } from '../domain/expenseValidator';
+import { resolveSubscriptionStatus } from '../domain/subscriptionStatus';
 import {
-  addUserExpense,
-  updateUserExpense,
-  deleteUserExpense,
-} from '../services/expenseService';
+  AddExpenseAction,
+  UpdateExpenseAction,
+  ToggleStatusAction,
+  type ExpenseAction,
+} from '../domain/expenseAction';
+import { ExpenseHistory } from '../domain/expenseHistory';
+import { ExpenseStorage } from '../services/expenseStorage';
+import type { ExpenseCategory, ExpenseItem, PresetService } from '../types';
 
 interface ExpenseEditorProps {
   userId: string;
@@ -22,7 +28,18 @@ const CATEGORIES: ExpenseCategory[] = [
   '기타',
 ];
 
+const presetCreator = new PresetExpenseCreator();
+const customCreator = new CustomExpenseCreator();
+const validationPipeline = createExpenseValidationPipeline();
+
 export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEditorProps) {
+  const historyRef = useRef(new ExpenseHistory(10));
+  const [, setHistoryTick] = useState(0);
+
+  // 검증 에러 및 Undo 안내 상태
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isUndoing, setIsUndoing] = useState(false);
+
   // 1. 프리셋 검색 상태
   const [searchQuery, setSearchQuery] = useState('');
   const [presetBillingDay, setPresetBillingDay] = useState<number>(1);
@@ -39,83 +56,191 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
   const [editAmount, setEditAmount] = useState<number>(0);
   const [editBillingDay, setEditBillingDay] = useState<number>(1);
 
+  // Command 실행 + Memento 스냅샷 기록 공통 헬퍼
+  const runTrackedAction = async (action: ExpenseAction) => {
+    const previousSnapshot = expenses.map((item) => ({ ...item }));
+    const updatedList = await action.execute(expenses);
+    historyRef.current.record(previousSnapshot, action);
+    setHistoryTick((prev) => prev + 1);
+    onExpensesChange(updatedList);
+  };
+
+  // Memento + Command 실행 취소(Undo)
+  const handleUndo = async () => {
+    if (!historyRef.current.canUndo() || isUndoing) return;
+    setIsUndoing(true);
+    try {
+      const restored = await historyRef.current.undoLast();
+      if (restored) {
+        onExpensesChange(restored);
+        setEditingId(null);
+        setErrorMessage(null);
+      }
+    } finally {
+      setIsUndoing(false);
+      setHistoryTick((prev) => prev + 1);
+    }
+  };
+
   // 검색어로 프리셋 필터링
   const filteredPresets = PRESET_SERVICES.filter((preset) =>
     preset.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
   );
 
-  // 프리셋 원클릭 추가
+  // 프리셋 원클릭 추가 (Factory Method + Chain of Responsibility + Command/Memento)
   const handleAddPreset = async (preset: PresetService) => {
-    const newItem = await addUserExpense({
-      ownerId: userId,
+    const payload = presetCreator.create(userId, {
       name: preset.name,
       amount: preset.defaultAmount,
       billingDay: presetBillingDay,
       category: preset.category,
       iconKey: preset.iconKey,
-      isActive: true,
     });
-    onExpensesChange([...expenses, newItem]);
+
+    const validationError = validationPipeline.validate(
+      { name: payload.name, amount: payload.amount, billingDay: payload.billingDay },
+      expenses
+    );
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
+
+    setErrorMessage(null);
+    await runTrackedAction(new AddExpenseAction(payload));
   };
 
-  // 직접 입력 추가
+  // 직접 입력 추가 (Factory Method + Chain of Responsibility + Command/Memento)
   const handleAddCustom = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedAmount = Number(customAmount);
-    if (!customName.trim() || isNaN(parsedAmount) || parsedAmount < 0) return;
-
-    const newItem = await addUserExpense({
-      ownerId: userId,
-      name: customName.trim(),
-      amount: parsedAmount,
+    const payload = customCreator.create(userId, {
+      name: customName,
+      amount: Number(customAmount),
       billingDay: customBillingDay,
       category: customCategory,
-      iconKey: 'custom',
-      isActive: true,
     });
-    onExpensesChange([...expenses, newItem]);
+
+    const validationError = validationPipeline.validate(
+      { name: payload.name, amount: payload.amount, billingDay: payload.billingDay },
+      expenses
+    );
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
+
+    setErrorMessage(null);
+    await runTrackedAction(new AddExpenseAction(payload));
     setCustomName('');
     setCustomAmount('');
     setShowCustomForm(false);
   };
 
-  // 수정 저장
-  const handleSaveEdit = async (id: string) => {
-    await updateUserExpense(id, {
-      amount: editAmount,
-      billingDay: editBillingDay,
-    });
-    onExpensesChange(
-      expenses.map((item) =>
-        item.id === id ? { ...item, amount: editAmount, billingDay: editBillingDay } : item
-      )
+  // 수정 저장 (Chain of Responsibility + Command/Memento)
+  const handleSaveEdit = async (target: ExpenseItem) => {
+    const validationError = validationPipeline.validate(
+      {
+        name: target.name,
+        amount: editAmount,
+        billingDay: editBillingDay,
+        excludeId: target.id,
+      },
+      expenses
+    );
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
+
+    setErrorMessage(null);
+    await runTrackedAction(
+      new UpdateExpenseAction(target, {
+        amount: editAmount,
+        billingDay: editBillingDay,
+      })
     );
     setEditingId(null);
   };
 
-  // 이용 중 / 해지 토글
+  // 이용 중 / 해지 토글 (State + Command/Memento)
   const handleToggleActive = async (item: ExpenseItem) => {
-    const nextState = !item.isActive;
-    await updateUserExpense(item.id, { isActive: nextState });
-    onExpensesChange(
-      expenses.map((el) => (el.id === item.id ? { ...el, isActive: nextState } : el))
-    );
+    const currentStatus = resolveSubscriptionStatus(item.isActive);
+    const nextStatus = currentStatus.toggle();
+    setErrorMessage(null);
+    if (editingId === item.id) {
+      setEditingId(null);
+    }
+    await runTrackedAction(new ToggleStatusAction(item, nextStatus.isActive));
   };
 
-  // 삭제
+  // 영구 삭제 (Facade)
   const handleDelete = async (id: string) => {
-    await deleteUserExpense(id);
+    await ExpenseStorage.remove(id);
     onExpensesChange(expenses.filter((item) => item.id !== id));
   };
 
+  const lastActionLabel = historyRef.current.peekLastDescription();
+
   return (
-    <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-      <div>
-        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>지출 내역 추가/수정</h2>
-        <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
-          자주 쓰는 구독 서비스를 검색해 바로 추가하거나, 직접 지출 항목을 입력해 관리하세요.
-        </p>
+    <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>지출 내역 추가/수정</h2>
+          <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
+            자주 쓰는 구독 서비스를 검색해 바로 추가하거나, 직접 지출 항목을 입력해 관리하세요.
+          </p>
+        </div>
+
+        {/* Memento + Command 기반 실행 취소 버튼 */}
+        <button
+          type="button"
+          onClick={handleUndo}
+          disabled={!historyRef.current.canUndo() || isUndoing}
+          style={{
+            padding: '8px 14px',
+            borderRadius: '8px',
+            border: '1px solid #cbd5e1',
+            backgroundColor: historyRef.current.canUndo() ? '#ffffff' : '#f1f5f9',
+            color: historyRef.current.canUndo() ? '#0f172a' : '#94a3b8',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: historyRef.current.canUndo() ? 'pointer' : 'not-allowed',
+          }}
+        >
+          {isUndoing
+            ? '되돌리는 중...'
+            : lastActionLabel
+              ? `↩ 실행 취소 (${lastActionLabel})`
+              : '↩ 실행 취소'}
+        </button>
       </div>
+
+      {/* Chain of Responsibility 검증 오류 알림 */}
+      {errorMessage && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '12px 16px',
+            borderRadius: '8px',
+            backgroundColor: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#dc2626',
+            fontSize: '13px',
+            fontWeight: 600,
+          }}
+        >
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontWeight: 700 }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* 섹션 1: 대표 구독 서비스 검색 및 원클릭 추가 */}
       <section style={{ backgroundColor: 'white', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
@@ -228,7 +353,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
                 required
-                min={0}
+                min={1}
                 style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', width: '130px' }}
               />
               <select
@@ -280,104 +405,110 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
           </p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {expenses.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '14px 16px',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '10px',
-                  backgroundColor: item.isActive ? '#ffffff' : '#f8fafc',
-                  opacity: item.isActive ? 1 : 0.65,
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <ServiceIcon iconKey={item.iconKey} name={item.name} size={36} />
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '15px' }}>{item.name}</span>
-                      <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', backgroundColor: '#f1f5f9', color: '#475569' }}>
-                        {item.category}
-                      </span>
-                      {!item.isActive && (
-                        <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', backgroundColor: '#fee2e2', color: '#dc2626', fontWeight: 600 }}>
-                          해지됨
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>
-                      매월 {item.billingDay}일 결제
-                    </div>
-                  </div>
-                </div>
+            {expenses.map((item) => {
+              const status = resolveSubscriptionStatus(item.isActive);
 
-                {/* 우측 금액 및 수정/해지/삭제 버튼 */}
-                {editingId === item.id ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <input
-                      type="number"
-                      value={editAmount}
-                      onChange={(e) => setEditAmount(Number(e.target.value))}
-                      style={{ width: '100px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                    />
-                    <select
-                      value={editBillingDay}
-                      onChange={(e) => setEditBillingDay(Number(e.target.value))}
-                      style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                    >
-                      {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                        <option key={d} value={d}>{d}일</option>
-                      ))}
-                    </select>
-                    <button
-                      onClick={() => handleSaveEdit(item.id)}
-                      style={{ padding: '6px 10px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                      저장
-                    </button>
-                    <button
-                      onClick={() => setEditingId(null)}
-                      style={{ padding: '6px 10px', backgroundColor: '#e2e8f0', color: '#475569', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                      취소
-                    </button>
+              return (
+                <div
+                  key={item.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '14px 16px',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    backgroundColor: status.isActive ? '#ffffff' : '#f8fafc',
+                    opacity: status.isActive ? 1 : 0.65,
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <ServiceIcon iconKey={item.iconKey} name={item.name} size={36} />
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '15px' }}>{item.name}</span>
+                        <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', backgroundColor: '#f1f5f9', color: '#475569' }}>
+                          {item.category}
+                        </span>
+                        {!status.isActive && (
+                          <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', backgroundColor: '#fee2e2', color: '#dc2626', fontWeight: 600 }}>
+                            {status.label}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>
+                        매월 {item.billingDay}일 결제
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '16px', color: '#0f172a', marginRight: '6px' }}>
-                      {item.amount.toLocaleString()}원
-                    </span>
-                    <button
-                      onClick={() => {
-                        setEditingId(item.id);
-                        setEditAmount(item.amount);
-                        setEditBillingDay(item.billingDay);
-                      }}
-                      style={{ padding: '5px 9px', border: '1px solid #cbd5e1', background: 'white', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                      수정
-                    </button>
-                    <button
-                      onClick={() => handleToggleActive(item)}
-                      style={{ padding: '5px 9px', border: '1px solid #cbd5e1', background: 'white', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                      {item.isActive ? '해지' : '재이용'}
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      style={{ padding: '5px 9px', border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                      삭제
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+
+                  {/* 우측 금액 및 수정/해지/삭제 버튼 */}
+                  {editingId === item.id ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        type="number"
+                        value={editAmount}
+                        onChange={(e) => setEditAmount(Number(e.target.value))}
+                        style={{ width: '100px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                      />
+                      <select
+                        value={editBillingDay}
+                        onChange={(e) => setEditBillingDay(Number(e.target.value))}
+                        style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                      >
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>{d}일</option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={() => handleSaveEdit(item)}
+                        style={{ padding: '6px 10px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                      >
+                        저장
+                      </button>
+                      <button
+                        onClick={() => setEditingId(null)}
+                        style={{ padding: '6px 10px', backgroundColor: '#e2e8f0', color: '#475569', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                      >
+                        취소
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontWeight: 700, fontSize: '16px', color: '#0f172a', marginRight: '6px' }}>
+                        {item.amount.toLocaleString()}원
+                      </span>
+                      {status.canEditDetails() && (
+                        <button
+                          onClick={() => {
+                            setEditingId(item.id);
+                            setEditAmount(item.amount);
+                            setEditBillingDay(item.billingDay);
+                          }}
+                          style={{ padding: '5px 9px', border: '1px solid #cbd5e1', background: 'white', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                        >
+                          수정
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleToggleActive(item)}
+                        style={{ padding: '5px 9px', border: '1px solid #cbd5e1', background: 'white', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                      >
+                        {status.actionLabel}
+                      </button>
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        style={{ padding: '5px 9px', border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
