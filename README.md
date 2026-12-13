@@ -40,3 +40,4 @@ VITE_FIREBASE_APP_ID=your_app_id
 - 구독 추가/수정
 - 구독 통계
 - 지출 현황 내보내기
+- 공지사항
