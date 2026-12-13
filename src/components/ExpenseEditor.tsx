@@ -179,8 +179,6 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
     onExpensesChange(expenses.filter((item) => item.id !== id));
   };
 
-  const lastActionLabel = historyRef.current.peekLastDescription();
-
   return (
     <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
@@ -207,11 +205,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
             cursor: historyRef.current.canUndo() ? 'pointer' : 'not-allowed',
           }}
         >
-          {isUndoing
-            ? '되돌리는 중...'
-            : lastActionLabel
-              ? `↩ 실행 취소 (${lastActionLabel})`
-              : '↩ 실행 취소'}
+          {isUndoing ? '되돌리는 중...' : '실행취소 (되돌리기)'}
         </button>
       </div>
 
