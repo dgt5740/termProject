@@ -288,7 +288,7 @@ export function Dashboard({ expenses, onNavigateToEdit }: DashboardProps) {
           >
             <option value="billingDay">결제일순</option>
             <option value="amountDesc">금액 높은순</option>
-            <option value="category">카테고리순</option>
+            <option value="name">이름순</option>
           </select>
         </div>
 
