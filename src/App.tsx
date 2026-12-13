@@ -5,7 +5,7 @@ import { LandingAuth } from './components/LandingAuth';
 import { Dashboard } from './components/Dashboard';
 import { ExpenseEditor } from './components/ExpenseEditor';
 import { NoticeBoard } from './components/NoticeBoard';
-import { fetchUserExpenses } from './services/expenseService';
+import { ExpenseStorage } from './services/expenseStorage';
 import type { ExpenseItem } from './types';
 
 type MenuTab = 'home' | 'edit' | 'notice';
@@ -20,7 +20,7 @@ function App() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        const list = await fetchUserExpenses(currentUser.uid);
+        const list = await ExpenseStorage.fetchAllByUser(currentUser.uid);
         setExpenses(list);
       } else {
         setExpenses([]);
@@ -32,7 +32,7 @@ function App() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
         로딩 중...
       </div>
     );
@@ -43,7 +43,7 @@ function App() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'sans-serif', backgroundColor: '#f8fafc' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8fafc' }}>
       {/* 왼쪽 고정 사이드바 */}
       <aside style={{
         width: '240px',
