@@ -60,35 +60,31 @@ export function NoticeBoard({ userEmail }: NoticeBoardProps) {
   };
 
   return (
-    <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div>
-        <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>공지사항</h2>
-        <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
-          서비스 업데이트 및 주요 안내사항을 확인하세요.
-        </p>
-      </div>
+    <div className="sv-page">
+      <header className="sv-page-header">
+        <div>
+          <div className="sv-eyebrow">
+            <span className="sv-eyebrow-dot" />
+            Release & Updates
+          </div>
+          <h2 className="sv-page-title">공지사항</h2>
+          <p className="sv-page-subtitle">
+            서비스 업데이트 및 주요 안내사항을 확인하세요.
+          </p>
+        </div>
+      </header>
 
       {errorMsg && (
-        <div style={{ padding: '12px 16px', backgroundColor: '#fef2f2', color: '#dc2626', borderRadius: '8px', fontSize: '13px' }}>
-          {errorMsg}
+        <div className="sv-alert-error" role="alert">
+          <span>{errorMsg}</span>
         </div>
       )}
 
       {/* 관리자 전용 공지 작성 폼 */}
       {isAdmin && (
-        <form
-          onSubmit={handleCreate}
-          style={{
-            backgroundColor: 'white',
-            padding: '20px',
-            borderRadius: '12px',
-            border: '1px solid #bfdbfe',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
-        >
-          <div style={{ fontSize: '14px', fontWeight: 700, color: '#1d4ed8' }}>
+        <form onSubmit={handleCreate} className="sv-notice-composer">
+          <div className="sv-notice-composer-badge">
+            <span className="sv-eyebrow-dot" />
             새 공지사항 작성 (관리자 모드)
           </div>
           <input
@@ -97,7 +93,7 @@ export function NoticeBoard({ userEmail }: NoticeBoardProps) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+            className="sv-input"
           />
           <textarea
             placeholder="공지 내용을 입력하세요"
@@ -105,22 +101,11 @@ export function NoticeBoard({ userEmail }: NoticeBoardProps) {
             onChange={(e) => setContent(e.target.value)}
             required
             rows={3}
-            style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', resize: 'vertical' }}
+            className="sv-textarea"
+            style={{ resize: 'vertical' }}
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button
-              type="submit"
-              style={{
-                padding: '9px 18px',
-                backgroundColor: '#2563eb',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
+            <button type="submit" className="sv-btn sv-btn-primary">
               공지 등록하기
             </button>
           </div>
@@ -128,51 +113,37 @@ export function NoticeBoard({ userEmail }: NoticeBoardProps) {
       )}
 
       {/* 공지사항 목록 */}
-      <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <section className="sv-notice-list">
         {loading ? (
-          <p style={{ color: '#64748b', fontSize: '14px' }}>불러오는 중...</p>
+          <div className="sv-card" style={{ color: 'var(--sv-ink-muted)', fontSize: '14px' }}>
+            불러오는 중...
+          </div>
         ) : notices.length === 0 ? (
-          <div style={{ backgroundColor: 'white', padding: '40px', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>
+          <div className="sv-card" style={{ padding: '44px 24px', textAlign: 'center', color: 'var(--sv-ink-subtle)', fontSize: '14px' }}>
             등록된 공지사항이 없습니다.
           </div>
         ) : (
           notices.map((notice) => (
-            <article
-              key={notice.id}
-              style={{
-                backgroundColor: 'white',
-                padding: '20px 24px',
-                borderRadius: '12px',
-                border: '1px solid #e2e8f0',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+            <article key={notice.id} className="sv-notice-card">
+              <div className="sv-notice-head">
                 <div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: '16px', color: '#0f172a' }}>{notice.title}</h3>
-                  <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '12px' }}>
-                    {notice.createdAt} · 작성자: {notice.authorEmail}
+                  <h3 className="sv-notice-title">{notice.title}</h3>
+                  <div className="sv-notice-meta">
+                    <span>{notice.createdAt}</span>
+                    <span>·</span>
+                    <span>작성자: {notice.authorEmail}</span>
                   </div>
                 </div>
                 {isAdmin && (
                   <button
                     onClick={() => handleDelete(notice.id)}
-                    style={{
-                      padding: '4px 10px',
-                      border: '1px solid #fecaca',
-                      backgroundColor: '#fef2f2',
-                      color: '#dc2626',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      cursor: 'pointer',
-                    }}
+                    className="sv-btn sv-btn-danger-ghost sv-btn-sm"
                   >
                     삭제
                   </button>
                 )}
               </div>
-              <p style={{ margin: 0, fontSize: '14px', color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                {notice.content}
-              </p>
+              <p className="sv-notice-body">{notice.content}</p>
             </article>
           ))
         )}

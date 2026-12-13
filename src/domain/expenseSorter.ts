@@ -1,15 +1,16 @@
 import type { ExpenseItem } from '../types';
 
-export type SortOptionKey = 'billingDay' | 'amountDesc' | 'category';
+export type SortOptionKey = 'billingDay' | 'amountDesc' | 'name';
 
-export interface ExpenseOrder {
+export interface ExpenseSortStrategy {
   readonly key: SortOptionKey;
   readonly label: string;
   sort(items: ExpenseItem[]): ExpenseItem[];
 }
 
-export class BillingDayOrder implements ExpenseOrder {
-  public readonly key: SortOptionKey = 'billingDay';
+// 결제일순 (1일 -> 31일)
+class BillingDayOrder implements ExpenseSortStrategy {
+  public readonly key = 'billingDay' as const;
   public readonly label = '결제일순';
 
   public sort(items: ExpenseItem[]): ExpenseItem[] {
@@ -17,8 +18,9 @@ export class BillingDayOrder implements ExpenseOrder {
   }
 }
 
-export class AmountDescOrder implements ExpenseOrder {
-  public readonly key: SortOptionKey = 'amountDesc';
+// 금액 높은순
+class AmountDescOrder implements ExpenseSortStrategy {
+  public readonly key = 'amountDesc' as const;
   public readonly label = '금액 높은순';
 
   public sort(items: ExpenseItem[]): ExpenseItem[] {
@@ -26,26 +28,36 @@ export class AmountDescOrder implements ExpenseOrder {
   }
 }
 
-export class CategoryOrder implements ExpenseOrder {
-  public readonly key: SortOptionKey = 'category';
-  public readonly label = '카테고리순';
+// 이름순 (한글 가나다순 -> 영어 ABC순)
+class NameOrder implements ExpenseSortStrategy {
+  public readonly key = 'name' as const;
+  public readonly label = '이름순';
+
+  private isKoreanStart(text: string): boolean {
+    return /^[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text.trim());
+  }
 
   public sort(items: ExpenseItem[]): ExpenseItem[] {
     return [...items].sort((a, b) => {
-      const categoryCompare = a.category.localeCompare(b.category, 'ko');
-      return categoryCompare !== 0 ? categoryCompare : b.amount - a.amount;
+      const aKor = this.isKoreanStart(a.name);
+      const bKor = this.isKoreanStart(b.name);
+
+      if (aKor && !bKor) return -1;
+      if (!aKor && bKor) return 1;
+
+      return aKor
+        ? a.name.localeCompare(b.name, 'ko')
+        : a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
     });
   }
 }
 
-export function resolveExpenseOrder(key: SortOptionKey): ExpenseOrder {
-  switch (key) {
-    case 'amountDesc':
-      return new AmountDescOrder();
-    case 'category':
-      return new CategoryOrder();
-    case 'billingDay':
-    default:
-      return new BillingDayOrder();
-  }
+const STRATEGIES: Record<SortOptionKey, ExpenseSortStrategy> = {
+  billingDay: new BillingDayOrder(),
+  amountDesc: new AmountDescOrder(),
+  name: new NameOrder(),
+};
+
+export function resolveExpenseOrder(key: SortOptionKey): ExpenseSortStrategy {
+  return STRATEGIES[key];
 }

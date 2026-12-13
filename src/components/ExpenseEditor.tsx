@@ -179,14 +179,16 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
     onExpensesChange(expenses.filter((item) => item.id !== id));
   };
 
-  const lastActionLabel = historyRef.current.peekLastDescription();
-
   return (
-    <div style={{ maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
+    <div className="sv-page">
+      <header className="sv-page-header">
         <div>
-          <h2 style={{ margin: '0 0 6px', color: '#0f172a' }}>지출 내역 추가/수정</h2>
-          <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
+          <div className="sv-eyebrow">
+            <span className="sv-eyebrow-dot" />
+            Expense Manager
+          </div>
+          <h2 className="sv-page-title">지출 내역 추가/수정</h2>
+          <p className="sv-page-subtitle">
             자주 쓰는 구독 서비스를 검색해 바로 추가하거나, 직접 지출 항목을 입력해 관리하세요.
           </p>
         </div>
@@ -196,46 +198,25 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
           type="button"
           onClick={handleUndo}
           disabled={!historyRef.current.canUndo() || isUndoing}
-          style={{
-            padding: '8px 14px',
-            borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            backgroundColor: historyRef.current.canUndo() ? '#ffffff' : '#f1f5f9',
-            color: historyRef.current.canUndo() ? '#0f172a' : '#94a3b8',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: historyRef.current.canUndo() ? 'pointer' : 'not-allowed',
-          }}
+          className="sv-btn sv-btn-secondary"
         >
-          {isUndoing
-            ? '되돌리는 중...'
-            : lastActionLabel
-              ? `↩ 실행 취소 (${lastActionLabel})`
-              : '↩ 실행 취소'}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 7v6h6" />
+            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+          </svg>
+          {isUndoing ? '되돌리는 중...' : '실행취소 (되돌리기)'}
         </button>
-      </div>
+      </header>
 
       {/* Chain of Responsibility 검증 오류 알림 */}
       {errorMessage && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '12px 16px',
-            borderRadius: '8px',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#dc2626',
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
-        >
+        <div className="sv-alert-error" role="alert">
           <span>{errorMessage}</span>
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontWeight: 700 }}
+            className="sv-alert-close"
+            aria-label="오류 알림 닫기"
           >
             ✕
           </button>
@@ -243,15 +224,15 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
       )}
 
       {/* 섹션 1: 대표 구독 서비스 검색 및 원클릭 추가 */}
-      <section style={{ backgroundColor: 'white', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-          <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>대표 서비스 빠른 추가</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#475569' }}>
+      <section className="sv-card">
+        <div className="sv-card-header">
+          <h3 className="sv-card-title">대표 서비스 빠른 추가</h3>
+          <div className="sv-preset-billing">
             <label>추가 시 기본 결제일:</label>
             <select
               value={presetBillingDay}
               onChange={(e) => setPresetBillingDay(Number(e.target.value))}
-              style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+              className="sv-select sv-select-sm"
             >
               {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                 <option key={day} value={day}>매월 {day}일</option>
@@ -260,57 +241,37 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
           </div>
         </div>
 
-        <input
-          type="text"
-          placeholder="서비스명 검색 (예: 유튜브, 넷플릭스, ChatGPT, 쿠팡...)"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          style={{
-            width: '100%',
-            boxSizing: 'border-box',
-            padding: '12px 14px',
-            fontSize: '14px',
-            border: '1px solid #cbd5e1',
-            borderRadius: '8px',
-            marginBottom: '16px',
-          }}
-        />
+        <div className="sv-search-wrap">
+          <span className="sv-search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            placeholder="서비스명 검색 (예: 유튜브, 넷플릭스, ChatGPT, 쿠팡...)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="sv-input sv-search-input"
+          />
+        </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '10px', maxHeight: '240px', overflowY: 'auto' }}>
+        <div className="sv-preset-grid">
           {filteredPresets.map((preset) => (
-            <div
-              key={preset.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '10px 12px',
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                backgroundColor: '#f8fafc',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div key={preset.id} className="sv-preset-card">
+              <div className="sv-preset-info">
                 <ServiceIcon iconKey={preset.iconKey} name={preset.name} size={32} />
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{preset.name}</div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>{preset.defaultAmount.toLocaleString()}원</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="sv-preset-name">{preset.name}</div>
+                  <div className="sv-preset-price">{preset.defaultAmount.toLocaleString()}원</div>
                 </div>
               </div>
 
               <button
                 onClick={() => handleAddPreset(preset)}
-                style={{
-                  padding: '6px 10px',
-                  backgroundColor: '#2563eb',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
+                className="sv-btn sv-btn-primary sv-btn-sm"
+                style={{ flexShrink: 0 }}
               >
                 + 추가
               </button>
@@ -319,33 +280,25 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
         </div>
 
         {/* 직접 추가 토글 및 폼 */}
-        <div style={{ marginTop: '16px', borderTop: '1px solid #f1f5f9', paddingTop: '14px' }}>
+        <div className="sv-custom-section">
           <button
             type="button"
             onClick={() => setShowCustomForm(!showCustomForm)}
-            style={{
-              background: 'none',
-              border: '1px dashed #94a3b8',
-              color: '#334155',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 600,
-            }}
+            className="sv-custom-toggle"
           >
-            {showCustomForm ? '▲ 직접 입력 닫기' : '+ 목록에 없는 지출 직접(기타) 추가하기'}
+            {showCustomForm ? '▲ 직접 입력 닫기' : '+ 직접 추가하기'}
           </button>
 
           {showCustomForm && (
-            <form onSubmit={handleAddCustom} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '12px', alignItems: 'center' }}>
+            <form onSubmit={handleAddCustom} className="sv-custom-form">
               <input
                 type="text"
                 placeholder="지출 이름 (예: 월세, 실비보험)"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 required
-                style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', flex: '1 1 160px' }}
+                className="sv-input"
+                style={{ flex: '1 1 180px' }}
               />
               <input
                 type="number"
@@ -354,12 +307,13 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
                 onChange={(e) => setCustomAmount(e.target.value)}
                 required
                 min={1}
-                style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', width: '130px' }}
+                className="sv-input"
+                style={{ width: '140px' }}
               />
               <select
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value as ExpenseCategory)}
-                style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                className="sv-select"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -368,7 +322,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
               <select
                 value={customBillingDay}
                 onChange={(e) => setCustomBillingDay(Number(e.target.value))}
-                style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                className="sv-select"
               >
                 {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                   <option key={day} value={day}>매월 {day}일</option>
@@ -376,15 +330,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
               </select>
               <button
                 type="submit"
-                style={{
-                  padding: '8px 16px',
-                  backgroundColor: '#0f172a',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                }}
+                className="sv-btn sv-btn-dark"
               >
                 등록
               </button>
@@ -394,51 +340,40 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
       </section>
 
       {/* 섹션 2: 내 고정지출 리스트 스택 */}
-      <section style={{ backgroundColor: 'white', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-        <h3 style={{ margin: '0 0 16px', fontSize: '16px', color: '#0f172a' }}>
-          내 고정지출 목록 ({expenses.length}건)
-        </h3>
+      <section className="sv-card">
+        <div className="sv-card-header">
+          <h3 className="sv-card-title">
+            내 고정지출 목록 ({expenses.length}건)
+          </h3>
+        </div>
 
         {expenses.length === 0 ? (
-          <p style={{ color: '#94a3b8', fontSize: '14px', textAlign: 'center', padding: '32px 0' }}>
+          <p className="sv-page-subtitle" style={{ textAlign: 'center', padding: '32px 0', margin: 0 }}>
             아직 등록된 고정지출이 없습니다. 위에서 서비스를 검색해 추가해 보세요!
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="sv-expense-list">
             {expenses.map((item) => {
               const status = resolveSubscriptionStatus(item.isActive);
 
               return (
                 <div
                   key={item.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '14px 16px',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    backgroundColor: status.isActive ? '#ffffff' : '#f8fafc',
-                    opacity: status.isActive ? 1 : 0.65,
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                  }}
+                  className={`sv-expense-row${status.isActive ? '' : ' sv-expense-row--inactive'}`}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="sv-expense-meta">
                     <ServiceIcon iconKey={item.iconKey} name={item.name} size={36} />
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '15px' }}>{item.name}</span>
-                        <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', backgroundColor: '#f1f5f9', color: '#475569' }}>
-                          {item.category}
-                        </span>
+                      <div className="sv-expense-title-row">
+                        <span className="sv-expense-name">{item.name}</span>
+                        <span className="sv-tag">{item.category}</span>
                         {!status.isActive && (
-                          <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '99px', backgroundColor: '#fee2e2', color: '#dc2626', fontWeight: 600 }}>
+                          <span className="sv-tag sv-tag-danger">
                             {status.label}
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>
+                      <div className="sv-expense-billing">
                         매월 {item.billingDay}일 결제
                       </div>
                     </div>
@@ -446,17 +381,18 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
 
                   {/* 우측 금액 및 수정/해지/삭제 버튼 */}
                   {editingId === item.id ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="sv-edit-inline">
                       <input
                         type="number"
                         value={editAmount}
                         onChange={(e) => setEditAmount(Number(e.target.value))}
-                        style={{ width: '100px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                        className="sv-input"
+                        style={{ width: '110px', padding: '6px 10px' }}
                       />
                       <select
                         value={editBillingDay}
                         onChange={(e) => setEditBillingDay(Number(e.target.value))}
-                        style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                        className="sv-select sv-select-sm"
                       >
                         {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                           <option key={d} value={d}>{d}일</option>
@@ -464,20 +400,20 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
                       </select>
                       <button
                         onClick={() => handleSaveEdit(item)}
-                        style={{ padding: '6px 10px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                        className="sv-btn sv-btn-primary sv-btn-sm"
                       >
                         저장
                       </button>
                       <button
                         onClick={() => setEditingId(null)}
-                        style={{ padding: '6px 10px', backgroundColor: '#e2e8f0', color: '#475569', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                        className="sv-btn sv-btn-soft sv-btn-sm"
                       >
                         취소
                       </button>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontWeight: 700, fontSize: '16px', color: '#0f172a', marginRight: '6px' }}>
+                    <div className="sv-expense-actions">
+                      <span className="sv-expense-amount">
                         {item.amount.toLocaleString()}원
                       </span>
                       {status.canEditDetails() && (
@@ -487,20 +423,20 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
                             setEditAmount(item.amount);
                             setEditBillingDay(item.billingDay);
                           }}
-                          style={{ padding: '5px 9px', border: '1px solid #cbd5e1', background: 'white', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                          className="sv-btn sv-btn-secondary sv-btn-sm"
                         >
                           수정
                         </button>
                       )}
                       <button
                         onClick={() => handleToggleActive(item)}
-                        style={{ padding: '5px 9px', border: '1px solid #cbd5e1', background: 'white', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                        className="sv-btn sv-btn-secondary sv-btn-sm"
                       >
                         {status.actionLabel}
                       </button>
                       <button
                         onClick={() => handleDelete(item.id)}
-                        style={{ padding: '5px 9px', border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                        className="sv-btn sv-btn-danger-ghost sv-btn-sm"
                       >
                         삭제
                       </button>

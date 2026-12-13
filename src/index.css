@@ -1,3 +1,42 @@
+@import './App.css';
+
+:root {
+  --sv-bg-canvas: #f8fafc;
+  --sv-bg-surface: #ffffff;
+  --sv-bg-subtle: #f1f5f9;
+  --sv-bg-hover: #f8fafc;
+
+  --sv-ink-primary: #0f172a;
+  --sv-ink-secondary: #334155;
+  --sv-ink-muted: #64748b;
+  --sv-ink-subtle: #94a3b8;
+
+  --sv-border-hairline: rgba(15, 23, 42, 0.08);
+  --sv-border-default: #e2e8f0;
+  --sv-border-strong: #cbd5e1;
+
+  --sv-accent: #2563eb;
+  --sv-accent-hover: #1d4ed8;
+  --sv-accent-soft: #eff6ff;
+  --sv-accent-border: #bfdbfe;
+
+  --sv-emerald: #10b981;
+  --sv-emerald-soft: #ecfdf5;
+  --sv-danger: #dc2626;
+  --sv-danger-soft: #fef2f2;
+  --sv-danger-border: #fecaca;
+
+  --sv-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --sv-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --sv-shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --sv-shadow-lg: 0 22px 48px -12px rgba(15, 23, 42, 0.1), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+
+  --sv-radius-sm: 8px;
+  --sv-radius-md: 12px;
+  --sv-radius-lg: 16px;
+  --sv-radius-xl: 20px;
+}
+
 *,
 *::before,
 *::after {
@@ -13,11 +52,12 @@ body,
   max-width: none;
   min-height: 100vh;
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  color: #0f172a;
-  background-color: #f8fafc;
+  color: var(--sv-ink-primary);
+  background-color: var(--sv-bg-canvas);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-variant-numeric: tabular-nums;
+  line-height: 1.5;
 }
 
 button,
@@ -25,4 +65,9 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
 }
