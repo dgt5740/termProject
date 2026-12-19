@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { PRESET_SERVICES } from '../presets';
 
 interface ServiceIconProps {
@@ -8,12 +8,14 @@ interface ServiceIconProps {
 }
 
 export function ServiceIcon({ iconKey, name, size = 36 }: ServiceIconProps) {
+  const [prevIconKey, setPrevIconKey] = useState(iconKey);
   const [extIndex, setExtIndex] = useState<number>(0);
   const extensions = ['svg', 'png'];
 
-  useEffect(() => {
+  if (prevIconKey !== iconKey) {
+    setPrevIconKey(iconKey);
     setExtIndex(0);
-  }, [iconKey]);
+  }
 
   const preset = PRESET_SERVICES.find((p) => p.iconKey === iconKey);
   const bgColor = preset ? preset.color : '#475569';
