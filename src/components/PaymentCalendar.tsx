@@ -38,6 +38,14 @@ export function PaymentCalendar({ expenses }: PaymentCalendarProps) {
     [cells]
   );
 
+  const peakDay = useMemo(() => {
+    const withExpenses = cells.filter((c) => c.isCurrentMonth && c.totalAmount > 0);
+    if (withExpenses.length === 0) return null;
+    return withExpenses.reduce((max, cur) =>
+      cur.totalAmount > max.totalAmount ? cur : max
+    );
+  }, [cells]);
+
   const moveMonth = (delta: number) => {
     const next = new Date(viewYear, viewMonth + delta, 1);
     setViewYear(next.getFullYear());
@@ -103,6 +111,14 @@ export function PaymentCalendar({ expenses }: PaymentCalendarProps) {
         <div className="sv-card sv-cal-summary-card">
           <span className="sv-cal-summary-label">결제 예정 일수</span>
           <strong className="sv-cal-summary-value">{activeDaysCount}일</strong>
+        </div>
+        <div className="sv-card sv-cal-summary-card">
+          <span className="sv-cal-summary-label">최대 지출일</span>
+          <strong className="sv-cal-summary-value">
+            {peakDay
+              ? `${peakDay.day}일 (${peakDay.totalAmount.toLocaleString()}원)`
+              : '-'}
+          </strong>
         </div>
       </div>
 
