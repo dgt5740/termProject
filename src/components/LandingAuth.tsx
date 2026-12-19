@@ -40,11 +40,12 @@ export function LandingAuth() {
   const [errorMsg, setErrorMsg] = useState('');
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const targetPx = useRef({
+  const initialPos = {
     x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 500,
     y: typeof window !== 'undefined' ? window.innerHeight * 0.5 : 400,
-  });
-  const currentPx = useRef({ x: targetPx.current.x, y: targetPx.current.y });
+  };
+  const targetPx = useRef({ ...initialPos });
+  const currentPx = useRef({ ...initialPos });
   const isHovering = useRef(false);
 
   // 마우스 좌표 추적 및 미세 시차/커서 글로우 루프
