@@ -5,10 +5,11 @@ import { LandingAuth } from './components/LandingAuth';
 import { Dashboard } from './components/Dashboard';
 import { ExpenseEditor } from './components/ExpenseEditor';
 import { NoticeBoard } from './components/NoticeBoard';
+import { PaymentCalendar } from './components/PaymentCalendar';
 import { ExpenseStorage } from './services/expenseStorage';
 import type { ExpenseItem } from './types';
 
-type MenuTab = 'home' | 'edit' | 'notice';
+type MenuTab = 'home' | 'edit' | 'notice' | 'calendar';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -115,6 +116,23 @@ function App() {
             >
               공지사항
             </button>
+
+            <button
+              onClick={() => setActiveTab('calendar')}
+              style={{
+                textAlign: 'left',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: activeTab === 'calendar' ? 700 : 500,
+                backgroundColor: activeTab === 'calendar' ? '#eff6ff' : 'transparent',
+                color: activeTab === 'calendar' ? '#2563eb' : '#475569',
+                fontSize: '15px',
+              }}
+            >
+              결제 캘린더
+            </button>
           </nav>
         </div>
 
@@ -161,6 +179,10 @@ function App() {
 
         {activeTab === 'notice' && (
           <NoticeBoard userEmail={user.email || ''} />
+        )}
+
+        {activeTab === 'calendar' && (
+          <PaymentCalendar expenses={expenses} />
         )}
       </main>
     </div>
