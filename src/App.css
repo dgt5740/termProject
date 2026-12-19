@@ -1212,3 +1212,180 @@
     transition: none !important;
   }
 }
+
+/* ===== 결제 캘린더 ===== */
+.sv-cal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sv-cal-current-label {
+  font-weight: 700;
+  font-size: 1rem;
+  min-width: 96px;
+  text-align: center;
+}
+
+.sv-cal-summary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.sv-cal-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+}
+
+.sv-cal-summary-label {
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.sv-cal-summary-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sv-cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sv-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 8px;
+}
+
+.sv-cal-weekday {
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  padding: 6px 0;
+}
+
+.sv-cal-weekday.is-sun { color: #ef4444; }
+.sv-cal-weekday.is-sat { color: #3b82f6; }
+
+.sv-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.sv-cal-cell {
+  min-height: 88px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sv-cal-cell:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+.sv-cal-cell.is-outside {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sv-cal-cell.is-today {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.sv-cal-cell.is-selected {
+  border-color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.12);
+}
+
+.sv-cal-day-num {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.sv-cal-cell-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sv-cal-icons {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.sv-cal-more {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.sv-cal-day-total {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #2563eb;
+  white-space: nowrap;
+}
+
+.sv-cal-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sv-cal-detail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.sv-cal-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sv-cal-empty {
+  color: #64748b;
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 28px 0;
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .sv-cal-layout {
+    grid-template-columns: 1fr;
+  }
+  .sv-cal-cell {
+    min-height: 70px;
+  }
+}
