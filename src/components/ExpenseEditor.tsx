@@ -34,7 +34,7 @@ const validationPipeline = createExpenseValidationPipeline();
 
 export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEditorProps) {
   const historyRef = useRef(new ExpenseHistory(10));
-  const [, setHistoryTick] = useState(0);
+  const [canUndo, setCanUndo] = useState(false);
 
   // 검증 에러 및 Undo 안내 상태
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
     const previousSnapshot = expenses.map((item) => ({ ...item }));
     const updatedList = await action.execute(expenses);
     historyRef.current.record(previousSnapshot, action);
-    setHistoryTick((prev) => prev + 1);
+    setCanUndo(historyRef.current.canUndo());
     onExpensesChange(updatedList);
   };
 
@@ -78,7 +78,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
       }
     } finally {
       setIsUndoing(false);
-      setHistoryTick((prev) => prev + 1);
+      setCanUndo(historyRef.current.canUndo());
     }
   };
 
@@ -197,7 +197,7 @@ export function ExpenseEditor({ userId, expenses, onExpensesChange }: ExpenseEdi
         <button
           type="button"
           onClick={handleUndo}
-          disabled={!historyRef.current.canUndo() || isUndoing}
+          disabled={!canUndo || isUndoing}
           className="sv-btn sv-btn-secondary"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
